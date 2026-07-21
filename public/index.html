@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>字母抢答游戏 - Letter Rush</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --card: #16213e;
+            --accent: #e94560;
+            --gold: #f5c518;
+            --green: #2ecc71;
+            --text: #eee;
+            --sub: #aaa;
+            --border: #2a2a4a;
+            --btn: #0f3460;
+            --btn-hover: #1a508b;
+            --danger: #c0392b;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+         
+         @keyframes hostToastFade {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-5px); }
+}
+       
+        #app {
+            width: 100%;
+            max-width: 600px;
+            min-height: 100vh;
+            background: var(--card);
+            padding: 20px 16px 30px;
+            position: relative;
+            border-radius: 0;
+            box-shadow: 0 0 40px rgba(233, 68, 96, 0.15);
+        }
+        @media(min-width:640px) {
+            #app {
+                border-radius: 24px;
+                min-height: auto;
+                margin: 20px;
+            }
+        }
+        .hidden { display: none !important; }
+        h1 {
+            text-align: center;
+            font-size: 1.8em;
+            margin: 10px 0 6px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #e94560, #f5c518);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        h2 {
+            text-align: center;
+            font-size: 1.2em;
+            color: var(--sub);
+            margin-bottom: 16px;
+            font-weight: 400;
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--sub);
+            font-size: 0.85em;
+            margin-bottom: 18px;
+        }
+        .card {
+            background: #1a1a35;
+            border-radius: 16px;
+            padding: 18px 16px;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            text-align: center;
+            color: #fff;
+            background: var(--btn);
+            min-width: 100px;
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.95); opacity: 0.85; }
+        .btn-accent { background: var(--accent); font-size: 1.1em; padding: 14px 32px; }
+        .btn-gold { background: var(--gold); color: #1a1a2e; }
+        .btn-green { background: var(--green); color: #1a1a2e; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-sm { padding: 8px 16px; font-size: 0.85em; min-width: auto; }
+        .btn-xs { padding: 5px 12px; font-size: 0.75em; min-width: auto; border-radius: 20px; }
+        .btn-danger { background: var(--danger); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+        .flex-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+        .flex-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+        input[type="text"], input[type="number"] {
+            padding: 10px 16px;
+            border-radius: 25px;
+            border: 2px solid var(--border);
+            background: #111;
+            color: #fff;
+            font-size: 1em;
+            width: 100%;
+            max-width: 280px;
+            text-align: center;
+            outline: none;
+            transition: border 0.2s;
+        }
+        input:focus { border-color: var(--accent); }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            max-width: 200px;
+            height: 8px;
+            background: linear-gradient(to right, var(--accent), var(--gold));
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            margin: 0 8px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(233,68,96,0.5);
+            transition: 0.15s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); border-color: var(--gold); }
+        .slider-value {
+            display: inline-block;
+            min-width: 40px;
+            text-align: center;
+            font-weight: 700;
+            color: var(--gold);
+            font-size: 1.1em;
+        }
+        .avatar-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2em;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 3px solid transparent;
+            flex-shrink: 0;
+            background: var(--accent);
+        }
+        .avatar-circle:hover { border-color: var(--gold); transform: scale(1.08); }
+        .avatar-circle.glow { border-color: var(--gold); box-shadow: 0 0 16px rgba(245, 197, 24, 0.6); animation: pulse 0.6s ease-in-out infinite; }
+        @keyframes pulse {
+            0%,100% { box-shadow: 0 0 8px rgba(245,197,24,0.4); }
+            50% { box-shadow: 0 0 24px rgba(245,197,24,0.9); }
+        }
+        .score-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--gold);
+            color: #1a1a2e;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            font-size: 0.7em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .avatar-wrapper {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .avatar-name {
+            font-size: 0.75em;
+            color: var(--sub);
+            max-width: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .big-letter {
+            font-size: 7em;
+            font-weight: 900;
+            text-align: center;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 0 0 40px rgba(233, 68, 96, 0.7), 0 0 80px rgba(245, 197, 24, 0.4);
+            animation: letterPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes letterPop {
+            0% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .countdown { font-size: 5em; font-weight: 900; text-align: center; color: var(--accent); animation: bounce 0.6s ease; }
+        @keyframes bounce {
+            0%,100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-10px); }
+        }
+        .question-text {
+            font-size: 1.4em;
+            text-align: center;
+            font-weight: 600;
+            color: #fff;
+            padding: 10px;
+            background: #0f3460;
+            border-radius: 12px;
+            letter-spacing: 1px;
+        }
+        .rule-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 999;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            cursor: pointer;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .rule-btn:hover { background: rgba(255,255,255,0.2); }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 24px 20px;
+            max-width: 500px;
+            width: 100%;
+            height: auto;;
+            overflow: visible;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        .modal h3 { text-align: center; margin-bottom: 12px; font-size: 1.3em; }
+        .modal p { margin: 8px 0; line-height: 1.6; color: #ccc; }
+        .modal .close-btn {
+            position: absolute;
+            top: 10px; right: 14px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+        .room-code {
+            font-size: 2em;
+            font-weight: 900;
+            letter-spacing: 6px;
+            text-align: center;
+            color: var(--gold);
+            background: #111;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+        .player-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .player-list li {
+            background: #0f3460;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .player-list .ready-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .ready-dot.ready { background: var(--green); }
+        .ready-dot.not-ready { background: #888; }
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75em; font-weight: 600; background: var(--accent); color: #fff; }
+        .tag-host { background: var(--gold); color: #1a1a2e; }
+        .vote-area { background: #1a1a35; border-radius: 16px; padding: 16px; margin: 10px 0; border: 1px solid var(--border); text-align: center; }
+        .word-display { font-size: 1.6em; font-weight: 700; color: var(--gold); letter-spacing: 2px; margin: 8px 0; }
+        .uploaded-words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
+        .uploaded-word-tag { background: #0f3460; padding: 6px 12px; border-radius: 16px; font-size: 0.85em; display: flex; align-items: center; gap: 4px; }
+        .uploaded-word-tag .rank { background: var(--accent); color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 0.7em; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .progress-bar { height: 6px; background: #333; border-radius: 3px; margin: 8px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+        hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+        .nickname-edit-row { display: flex; gap: 8px; align-items: center; }
+        .nickname-edit-row input { flex: 1; max-width: 200px; }
+        .reroll-countdown { font-weight: 700; color: var(--gold); margin-left: 6px; }
+        /* 意愿按钮样式 */
+        .intent-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #444;
+            color: #aaa;
+            font-size: 0.65em;
+            font-weight: 700;
+            margin: 0 2px;
+            transition: all 0.2s;
+            border: none;
+            pointer-events: none;
+        }
+        .intent-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 8px var(--accent);
+        }
+        .player-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        .action-countdown {
+            font-size: 2.5em;
+            font-weight: 900;
+            text-align: center;
+            color: var(--gold);
+            margin: 10px 0;
+            text-shadow: 0 0 20px var(--accent);
+        }
+        /* ---- 房主设置弹窗的深色可选项标签样式 ---- */
+.setting-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #0f0f25;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    margin: 0 4px;
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+    color: #fff;
+    font-weight: 500;
+    transition: border-color 0.2s;
+    overflow: visible !important;
+}
+.setting-tag:hover {
+    border-color: var(--accent);
+}
+.setting-tag.open {
+    border-color: var(--gold);
+}
+.setting-tag .arrow {
+    margin-left: 6px;
+    font-size: 0.7em;
+    color: #fff;
+    transition: transform 0.2s;
+}
+.setting-tag.open .arrow {
+    transform: rotate(180deg);
+}
+.setting-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    background: #0a0a1c;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 0;
+    min-width: 100%;
+    display: none;
+    list-style: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+}
+.setting-tag.open .setting-dropdown {
+    display: block;
+}
+.setting-option {
+    padding: 6px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+.setting-option:hover {
+    background: rgba(233,68,96,0.15);
+}
+.setting-option.selected {
+    color: var(--gold);
+}
+.setting-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #666;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7em;
+    color: #1a1a2e;
+}
+.setting-option.selected .setting-checkbox {
+    border-color: var(--gold);
+    background: var(--gold);
+}
+.setting-option.selected .setting-checkbox::after {
+    content: '✓';
+    font-weight: bold;
+}
+.setting-radio {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #666;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.setting-option.selected .setting-radio {
+    border-color: var(--gold);
+    background: var(--gold);
+}
+.setting-option.selected .setting-radio::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #1a1a2e;
+    border-radius: 50%;
+    display: block;
+}
+
+    </style>
+</head>
+<body>
+    <button class="rule-btn" id="ruleBtn" title="游戏规则">?</button>
+    <div id="app"></div>
+
+    <div id="ruleModal" class="modal-overlay hidden">
+        <div class="modal">
+            <button class="close-btn" id="closeRuleBtn">✕</button>
+            <h3>📋 游戏规则</h3>
+            <p><strong>1. 看题目（出类别）</strong><br>屏幕会显示一个随机类别（例如："水果"、"国家"、"颜色"等）。</p>
+            <p><strong>2. 看首字母（定限制）</strong><br>屏幕将揭示一个指定的首字母，你最终的回答必须以这个字母作为开头。</p>
+            <p><strong>3. 抢先答（拼手速）</strong><br>快速抢答！抢先答出符合【指定首字母】和【对应类别】的词语。</p>
+            <p><strong>4. 赢得分数（新轮次）</strong><br>答对即可获得 1 分。完成答题后，将手机递给下一位玩家，并开始全新的游戏回合！</p>
+            <p style="color:#f5c518;margin-top:12px;"><strong>💡 线下模式：</strong>玩家口头抢答，由裁判点击头像加分。</p>
+            <p style="color:#f5c518;"><strong>🌐 线上模式：</strong>在输入框输入词语上传，经其他所有玩家投票认可后得分。</p>
+            <p style="color:var(--sub); font-size:0.8em; margin-top:12px; text-align:center;">注：线上模式换字母和换问题需要所有人同意方可更换。可以通过观察队友下方的状态栏来查看各个玩家的更换请求。</p>
+            <button class="btn btn-accent" id="closeRuleBtn2" style="width:100%;margin-top:10px;">知道了，返回游戏</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const QUESTION_BANK = [
+    // === 动植物与自然 ===
+    "一种动物", "一种植物", "一种水果", "一种蔬菜", "一种花卉", "一种树木",
+    "一种宠物", "一种鸟类", "一种鱼类", "一种昆虫", "一种海洋动物", "一种野生动物",
+    "一种哺乳动物", "一种爬行动物", "一种两栖动物", "一种恐龙", "一种农场动物",
+    "一种水生植物", "一种多肉植物", "一种坚果", "一种菌类", "一种草药",
+    "一种天气", "一种季节", "一种自然现象", "一种天体", "一种自然景观",
+
+    // === 食物与饮品 ===
+    "一种食物", "一种饮料", "一种甜品", "一种零食", "一种主食", "一种调味料",
+    "一种汤", "一种面食", "一种早餐", "一种快餐", "一种小吃", "一种烧烤食物",
+    "一种火锅食材", "一种冰淇淋口味", "一种蛋糕", "一种饼干", "一种糖果", "一种巧克力",
+    "一种果汁", "一种茶", "一种咖啡", "一种奶制品", "一种冷饮", "一种热饮",
+    "一种面包", "一种奶酪", "一种炒菜", "一种凉菜", "一种酱料", "一种食用油",
+
+    // === 日常物品 ===
+    "一种颜色", "一种形状", "一种数字", "一种字母", "一种味道", "一种气味", "一种声音",
+    "一种家具", "一种家电", "一种厨具", "一种餐具", "一种清洁工具", "一种文具",
+    "一种玩具", "一种工具", "一种容器", "一种装饰品", "一种灯具", "一种钟表",
+    "一种电子产品", "一种手机品牌", "一种电脑品牌", "一种手机APP", "一种社交软件",
+    "一种游戏", "一种棋类", "一种球类", "一种乐器", "一种体育用品", "一种健身器材",
+
+    // === 人物与职业 ===
+    "一种职业", "一种运动员", "一种歌手", "一种演员", "一种主持人", "一种作家",
+    "一位科学家", "一位历史人物", "一位超级英雄", "一位卡通人物", "一位童话人物",
+    "一位动漫角色", "一位游戏角色", "一位网红", "一位明星", "一位导演",
+
+    // === 地点与场所 ===
+    "一个国家", "一座城市", "一个省会", "一个景点", "一个公园", "一个博物馆",
+    "一个游乐场", "一个动物园", "一个水族馆", "一个图书馆", "一个商场", "一个超市",
+    "一个餐厅", "一个咖啡馆", "一个快餐店", "一个奶茶店", "一个书店", "一个花店",
+    "一个医院", "一个学校", "一个机场", "一个火车站", "一个体育场", "一个电影院",
+
+    // === 交通与出行 ===
+    "一种交通工具", "一种汽车品牌", "一种飞机类型", "一种船只", "一种火车类型",
+    "一种出行方式", "一种交通标志", "一种道路类型", "一种桥梁类型",
+
+    // === 服饰与装扮 ===
+    "一种衣服", "一种裤子", "一种裙子", "一种外套", "一种鞋子", "一种帽子",
+    "一种包包", "一种首饰", "一种发型", "一种化妆品", "一种护肤品",
+
+    // === 文化与艺术 ===
+    "一种语言", "一种文字", "一种字体", "一种节日", "一种习俗", "一种礼仪",
+    "一种舞蹈", "一种音乐风格", "一种乐器", "一首歌", "一部电影", "一部电视剧",
+    "一部动画片", "一部纪录片", "一部综艺节目", "一本小说", "一本漫画", "一本杂志",
+    "一种绘画风格", "一种建筑风格", "一种舞蹈类型", "一种戏剧类型",
+
+    // === 体育与运动 ===
+    "一种运动", "一种田径项目", "一种水上运动", "一种冬季运动", "一种武术",
+    "一种健身动作", "一种瑜伽姿势", "一种拉伸动作", "一种球类运动", "一种棋类游戏",
+
+    // === 教育与学习 ===
+    "一个学科", "一个数学概念", "一种数学符号", "一个几何图形", "一种计量单位",
+    "一种化学元素", "一种物理现象", "一种生物类别", "一种科学实验", "一种发明",
+    "一个成语", "一个典故", "一句古诗", "一个英文单词", "一种标点符号",
+
+    // === 动漫与影视（大众向） ===
+    "一部日本动漫", "一部国产动画", "一部迪士尼电影", "一部漫威电影", "一部科幻电影",
+    "一部喜剧电影", "一部恐怖电影", "一部爱情电影", "一部动作电影", "一部悬疑电影",
+    "一位动漫角色", "一种动漫里的武器", "一种动漫超能力", "一个动漫中的动物伙伴",
+    "一个动漫组织", "一位声优", "一部经典的电视剧", "一部童年回忆动画",
+
+    // === 网络与科技 ===
+    "一个网站", "一个搜索引擎", "一种社交媒体", "一个视频平台", "一个直播平台",
+    "一个购物平台", "一种支付方式", "一种游戏类型", "一个游戏主机", "一种编程语言",
+    "一种电脑外设", "一种手机功能", "一种网络热词", "一种表情包", "一种短视频类型",
+
+    // === 抽象与感觉 ===
+    "一种情绪", "一种感觉", "一种性格", "一种表情", "一种动作", "一种姿势",
+    "一种愿望", "一种理想", "一种梦想", "一种超能力", "一种魔法", "一种技能",
+    "一种爱好", "一种习惯", "一种礼仪", "一种规则", "一种标志", "一种符号",
+
+    // === 场所与区域 ===
+    "厨房里有什么", "教室里有什么", "医院里有什么", "超市里有什么", "海滩上有什么",
+    "公园里有什么", "动物园里有什么", "图书馆里有什么", "太空里有什么", "海底有什么",
+    "森林里有什么", "沙漠里有什么", "花园里有什么", "操场上有什么", "生日派对上有什么",
+    "春节有什么", "中秋节有什么", "端午节有什么", "婚礼上有什么", "运动会上有什么",
+
+    // === 宽泛类型补充 ===
+    "一种常见的植物", "一种常见的昆虫", "一种常见的鸟类", "一种常见的鱼类",
+    "一种常见的甜品", "一种常见的零食", "一种常见的饮料", "一种常见的调料",
+    "一种常见的蔬菜", "一种常见的水果", "一种常见的运动", "一种常见的游戏",
+    "一种常见的职业", "一种常见的交通工具", "一种常见的家用电器", "一种常见的文具",
+    "一种常见的玩具", "一种常见的服装", "一种常见的饰品", "一种常见的发型",
+    "一种常见的手机品牌", "一种常见的汽车品牌", "一种常见的动漫", "一种常见的电影类型",
+    // === 新增200个宽泛问题 ===
+"一种常见的厨房用品", "一种清洁用品", "一种收纳工具", "一种照明设备",
+"一种床上用品", "一种洗漱用品", "一种常见的化妆品", "一种护肤品",
+"一种常见的发型", "一种常见的帽子款式", "一种常见的眼镜类型", "一种常见的包",
+"一种常见的饰品", "一种常见的手表品牌", "一种常见的鞋类品牌", "一种常见的服装品牌",
+"一个快餐连锁品牌", "一个饮料品牌", "一个零食品牌", "一个冰淇淋品牌",
+"一个巧克力品牌", "一个糖果品牌", "一个调味品品牌", "一个方便面品牌",
+"一个牛奶品牌", "一个酸奶品牌", "一个矿泉水品牌", "一个运动品牌",
+"一个手机品牌", "一个电脑品牌", "一个家电品牌", "一个汽车品牌",
+"一个常见的APP", "一个社交平台", "一个视频网站", "一个音乐平台",
+"一个购物网站", "一个外卖平台", "一个出行软件", "一个导航工具",
+"一个搜索引擎", "一个邮箱服务", "一个云存储", "一个直播平台",
+"一个游戏类型", "一个手机游戏", "一个电脑游戏", "一个桌游",
+"一个棋类游戏", "一个球类游戏", "一个童年游戏", "一个户外游戏",
+"一个聚会游戏", "一个综艺节目", "一档脱口秀", "一部纪录片类型",
+"一部经典的动画", "一部国产电视剧", "一部美剧", "一部韩剧",
+"一部日剧", "一个常见的电视广告", "一个网络红人", "一个短视频类型",
+"一个常见的表情包", "一个网络热词", "一个热搜话题", "一个流行梗",
+"一种常见的舞蹈", "一种常见的音乐风格", "一个常见的乐器", "一首常见的儿歌",
+"一首常见的流行歌曲", "一位知名歌手", "一位知名演员", "一位知名运动员",
+"一个著名的旅游景点", "一个世界遗产", "一个自然奇观", "一个著名的博物馆",
+"一个著名的图书馆", "一所知名大学", "一个著名的公园", "一个著名的广场",
+"一个常见的节日", "一个传统习俗", "一种餐桌礼仪", "一种问候方式",
+"一种感谢方式", "一种道歉方式", "一种祝福语", "一种告别语",
+"一种常见的天气现象", "一种常见的自然灾害", "一种常见的环保行为", "一种节能方式",
+"一种常见的健身方式", "一种常见的运动项目", "一个常见的瑜伽动作", "一个常见的拉伸动作",
+"一种常见的急救方法", "一种常见的消防设施", "一种安全标志", "一种交通标志",
+"一种公共标识", "一种环保标志", "一种常见的图形符号", "一种常见的统计图表",
+"一种常见的几何图形", "一种常见的数学符号", "一种常见的计量单位", "一种常见的颜色名称",
+"一种常见的形状", "一种常见的图案", "一种常见的字体风格", "一种常见的材质",
+"一种常见的面料", "一种常见的金属", "一种常见的宝石", "一种常见的木材",
+"一种常见的中药材", "一种常见的西药", "一种常见的疫苗", "一种常见的医疗器械",
+"一种常见的体检项目", "一个常见的学科", "一个常见的科学实验", "一种常见的发明",
+"一个常见的历史事件", "一个常见的朝代", "一位古代人物", "一个常见的成语故事",
+"一句常见的古诗", "一个常见的英文单词", "一种常见的标点符号", "一个常见的语法术语",
+"一种常见的修辞手法", "一种常见的文学体裁", "一部经典小说", "一个经典文学角色",
+"一个神话人物", "一个童话故事", "一个常见的寓言", "一个常见的绘本",
+"一种常见的爱好", "一种常见的收藏", "一种常见的宠物", "一种常见的家庭植物",
+"一种常见的路边野花", "一种常见的树木", "一种常见的菌类", "一种常见的昆虫",
+"一种常见的鸟类", "一种常见的鱼类", "一种常见的海洋生物", "一种常见的贝壳",
+"一种常见的恐龙", "一种常见的矿石", "一种常见的自然景观", "一种常见的地形",
+"一个常见的星座", "一个常见的行星", "一种常见的天气符号", "一种常见的日期",
+"一种常见的节日装饰", "一种常见的礼物", "一种常见的庆祝方式", "一种常见的派对主题",
+"一种常见的婚礼习俗", "一种常见的毕业活动", "一种常见的团建活动",
+"一种常见的早餐搭配", "一种常见的午餐", "一种常见的晚餐", "一种常见的聚餐形式",
+"一个常见的外卖食物", "一种常见的夜宵", "一种常见的路边摊小吃",
+"一种常见的快餐", "一种常见的自助餐", "一种常见的火锅锅底",
+"一种常见的麻辣烫食材", "一种常见的烤串", "一种常见的寿司种类",
+"一种常见的披萨口味", "一种常见的汉堡类型", "一种常见的三明治",
+"一种常见的沙拉", "一种常见的汤", "一种常见的炖品",
+"一种常见的蒸菜", "一种常见的炒饭", "一种常见的盖浇饭",
+"一种常见的面条", "一种常见的意面", "一种常见的饺子馅",
+"一种常见的包子", "一种常见的馄饨", "一种常见的粽子口味",
+"一种常见的月饼馅", "一种常见的汤圆", "一种常见的甜点",
+"一种常见的冰品", "一种常见的饮品", "一种常见的鸡尾酒",
+"一种常见的碳酸饮料", "一种常见的果汁", "一种常见的茶类",
+"一种常见的咖啡", "一种常见的花茶", "一种常见的奶茶口味",
+"一种常见的调料", "一种常见的酱料", "一种常见的食用油",
+"一种常见的零食", "一种常见的坚果", "一种常见的果干",
+"一种常见的膨化食品", "一种常见的糖果", "一种常见的巧克力类型",
+"一种常见的饼干", "一种常见的蛋糕", "一种常见的面包",
+"一种常见的奶酪", "一种常见的酸奶口味", "一种常见的冰淇淋配料",
+"动物园里有什么", "农场里有什么", "超市里有什么", "冰箱里有什么",
+"海滩上有什么", "太空里有什么", "海底有什么", "沙漠里有什么",
+"花园里有什么", "公园里有什么", "森林里有什么", "游乐场里有什么",
+"学校里有什么", "医院里有什么", "图书馆里有什么", "厨房里有什么",
+"卧室里有什么", "操场上有什么", "教室里有什么", "书包里有什么",
+"铅笔盒里有什么", "化妆包里有什么", "行李箱里有什么", "冰箱里常放的食物",
+"出门旅行要带的东西", "早餐吃什么", "午餐吃什么", "晚餐吃什么",
+"火锅食材", "烤肉食材", "麻辣烫食材", "烧烤食材",
+"冰淇淋的口味", "蛋糕的种类", "饼干的种类", "糖果的种类",
+"薯片的味道", "方便面的口味", "饮料的类型", "果汁的种类",
+"茶的种类", "咖啡的种类", "奶茶的小料", "酸奶的口味",
+"奶酪的种类", "面包的种类", "沙拉酱的种类", "调味料的种类",
+"中式面点", "西式糕点", "街头小吃", "夜市美食",
+"日式料理", "韩国料理","粥的种类", "汤的种类", "炒饭的配料", "盖浇饭的浇头",
+"三明治的夹心", "汉堡的配料", "披萨的馅料", "寿司的食材",
+"饺子的馅料", "包子的馅料", "馄饨的馅料", "粽子的馅料",
+"月饼的馅料", "汤圆的馅料", "早餐常见的搭配", "下午茶点心",
+"节日传统食品", "圣诞节食物", "感恩节食物", "万圣节糖果",
+"生日派对食物", "看电影时常吃的零食", "看球赛时常喝饮料", "户外野餐带的美食",
+"烧烤时常用的调料", "吃火锅常蘸的调料", "吃饺子常蘸的调料", "厨房必备工具",
+"清洁卫生用品", "浴室用品", "洗漱用品", "个人护理用品",
+"化妆品", "护肤步骤用品", "防晒用品", "驱蚊产品",
+"冬季保暖用品", "夏季清凉用品", "雨天装备", "健身运动装备",
+"瑜伽辅具", "游泳用具", "登山装备", "露营用品",
+"钓鱼装备", "球类运动器材", "田径运动器材","客厅常见家具", "书房常见物品", "儿童玩具", "乐高积木系列",
+"卡牌游戏", "桌面游戏", "电子游戏类型",
+"手机游戏类型", "电脑外设", "数码产品", "智能家居设备",
+"常见的家电品牌", "手机的功能", "电脑软件", "手机APP分类",
+"社交媒体App", "可再生能源","著名的河流", "著名的山脉", "著名的湖泊", "著名的瀑布",
+"著名的岛屿", "著名的沙漠", "著名的峡谷", "著名的建筑",
+"著名的古迹", "绘画工具","小说类型", "文学流派", "修辞手法", "标点符号",
+];
+
+
+            const AVATAR_COLORS = [
+                "#e94560", "#f5c518", "#2ecc71", "#3498db", "#9b59b6",
+                "#1abc9c", "#e67e22", "#e74c3c", "#f39c12", "#00bcd4",
+                "#8e44ad", "#27ae60", "#d35400", "#2980b9", "#c0392b"
+            ];
+            
+            const TARGET_LABELS = { reroll: '换字母', skip: '跳过', vote: '投票' };
+
+            const APP = document.getElementById('app');
+            const ruleModal = document.getElementById('ruleModal');
+            let currentMode = null;
+            let socket = null;
+            let roomCode = null;
+            let isHost = false;
+            let playerId = null;
+            let onlinePlayers = [];
+            let gameState = {};
+            let localNickname = '';
+            let showHostPromotion = false;       // 是否显示新房主提示
+            let hostPromotionTimer = null;       // 定时器
+            let offlinePlayerCount = 4;
+            let offlineWinScore = 15;
+            let offlineNicknames = [];
+            let offlineScores = [];
+            let offlineCurrentQuestion = '';
+            let offlineCurrentLetter = '';
+            let offlineRoundScored = [];
+            let offlineGameOver = false;
+            let offlineWinner = -1;
+            let offlinePhase = 'setup';
+            let offlineCountdownValue = 3;
+            let offlineCountdownTimer = null;
+            let offlineRerollCooldown = 0;
+            let offlineRerollTimer = null;
+
+            function render(html) {
+                APP.innerHTML = html;
+                bindEvents();
+            }
+
+            function bindEvents() {
+                const ruleBtn = document.getElementById('ruleBtn');
+                if (ruleBtn) ruleBtn.onclick = () => ruleModal.classList.remove('hidden');
+                document.getElementById('closeRuleBtn') && (document.getElementById('closeRuleBtn').onclick = () => ruleModal.classList.add('hidden'));
+                document.getElementById('closeRuleBtn2') && (document.getElementById('closeRuleBtn2').onclick = () => ruleModal.classList.add('hidden'));
+                ruleModal.onclick = function(e) { if (e.target === ruleModal) ruleModal.classList.add('hidden'); };
+            }
+
+            function showMainMenu() {
+                currentMode = null;
+                if (socket) { socket.disconnect(); socket = null; }
+                roomCode = null; isHost = false; playerId = null; onlinePlayers = []; gameState = {};
+                offlineReset();
+                render(`
+                    <h1>⚡ 字母抢答</h1>
+                    <h2>Letter Rush</h2>
+                    <div class="subtitle">选择一个模式开始游戏</div>
+                    <div class="flex-col" style="gap:16px;margin-top:20px;">
+                        <button class="btn btn-accent" style="width:80%;font-size:1.2em;padding:16px;" onclick="window._goOffline()">👥 线下模式</button>
+                        <button class="btn btn-gold" style="width:80%;font-size:1.2em;padding:16px;" onclick="window._goOnline()">🌐 线上模式</button>
+                    </div>
+                    <div class="subtitle" style="margin-top:20px;">线下模式：单设备多人游玩<br>线上模式：多设备联机对战</div>
+                `);
+                bindEvents();
+            }
+
+            window._goOffline = () => { currentMode = 'offline'; showOfflineSetup(); };
+            window._goOnline = () => { currentMode = 'online'; showOnlineMenu(); };
+
+            function offlineReset() {
+                offlinePlayerCount = 4; offlineWinScore = 10; offlineNicknames = []; offlineScores = [];
+                offlineCurrentQuestion = ''; offlineCurrentLetter = ''; offlineRoundScored = [];
+                offlineGameOver = false; offlineWinner = -1; offlinePhase = 'setup'; offlineCountdownValue = 3;
+                if (offlineCountdownTimer) clearInterval(offlineCountdownTimer);
+                offlineCountdownTimer = null;
+                offlineRerollCooldown = 0;
+                if (offlineRerollTimer) clearInterval(offlineRerollTimer);
+                offlineRerollTimer = null;
+            }
+
+            function showOfflineSetup() {
+                offlineReset();
+                render(`
+                    <h1>👥 线下模式</h1>
+                    <h2>游戏设置</h2>
+                    <div class="card">
+                        <div class="flex-row" style="justify-content:space-between;margin:12px 0;">
+                            <span>👥 游玩人数</span>
+                            <div class="flex-row" style="gap:6px;">
+                                <input type="range" id="offPlayerCountSlider" min="2" max="8" value="${offlinePlayerCount}" step="1" oninput="document.getElementById('offPlayerCountVal').textContent=this.value; offlinePlayerCount=parseInt(this.value);">
+                                <span class="slider-value" id="offPlayerCountVal">${offlinePlayerCount}</span>
+                            </div>
+                        </div>
+                        <div class="flex-row" style="justify-content:space-between;margin:12px 0;">
+                            <span>🏆 获胜分数</span>
+                            <div class="flex-row" style="gap:6px;">
+                                <input type="range" id="offWinScoreSlider" min="5" max="30" value="${offlineWinScore}" step="1" oninput="document.getElementById('offWinScoreVal').textContent=this.value; offlineWinScore=parseInt(this.value);">
+                                <span class="slider-value" id="offWinScoreVal">${offlineWinScore}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-row" style="margin-top:16px;">
+                        <button class="btn btn-outline btn-sm" onclick="showMainMenu()">← 返回</button>
+                        <button class="btn btn-accent" onclick="window._offlineGoNicknames()">下一步 →</button>
+                    </div>
+                `);
+                bindEvents();
+            }
+
+            window._offlineGoNicknames = () => {
+                const pcSlider = document.getElementById('offPlayerCountSlider');
+                const wsSlider = document.getElementById('offWinScoreSlider');
+                if (pcSlider) offlinePlayerCount = parseInt(pcSlider.value);
+                if (wsSlider) offlineWinScore = parseInt(wsSlider.value);
+                offlineNicknames = new Array(offlinePlayerCount).fill('');
+                offlineScores = new Array(offlinePlayerCount).fill(0);
+                showOfflineNicknames();
+            };
+
+            function showOfflineNicknames() {
+                let inputsHTML = '';
+                for (let i = 0; i < offlinePlayerCount; i++) {
+                    const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
+                    inputsHTML += `
+                        <div class="flex-row" style="justify-content:center;gap:10px;margin:6px 0;">
+                            <span style="min-width:50px;text-align:right;">玩家${i+1}</span>
+                            <input type="text" id="offNick${i}" placeholder="昵称(可选)" value="${escapeHtml(offlineNicknames[i]||'')}" maxlength="20">
+                            <div class="avatar-circle" style="width:36px;height:36px;font-size:0.8em;cursor:default;background:${color};border-color:${color};">${offlineNicknames[i]?offlineNicknames[i][0].toUpperCase():String(i+1)}</div>
+                        </div>`;
+                }
+                render(`
+                    <h1>👥 线下模式</h1>
+                    <h2>输入昵称（可选）</h2>
+                    <div class="card">${inputsHTML}</div>
+                    <div class="subtitle">不输入昵称将使用序号作为头像</div>
+                    <div class="flex-row" style="margin-top:10px;">
+                        <button class="btn btn-outline btn-sm" onclick="window.showOfflineSetup()">← 返回设置</button>
+                        <button class="btn btn-accent" onclick="window._offlineStartGame()">🎮 开始游戏</button>
+                    </div>
+                `);
+                bindEvents();
+                for (let i = 0; i < offlinePlayerCount; i++) {
+                    const inputEl = document.getElementById('offNick' + i);
+                    if (inputEl) {
+                        inputEl.oninput = function() {
+                            offlineNicknames[i] = this.value.trim();
+                            const avatarEl = this.parentElement.querySelector('.avatar-circle');
+                            if (avatarEl) avatarEl.textContent = offlineNicknames[i] ? offlineNicknames[i][0].toUpperCase() : String(i+1);
+                        };
+                    }
+                }
+            }
+
+            window._offlineStartGame = () => {
+                for (let i = 0; i < offlinePlayerCount; i++) {
+                    const inputEl = document.getElementById('offNick' + i);
+                    if (inputEl) offlineNicknames[i] = inputEl.value.trim();
+                }
+                offlineScores = new Array(offlinePlayerCount).fill(0);
+                offlineGameOver = false; offlineWinner = -1; offlineRoundScored = [];
+                offlineNextRound();
+            };
+
+            function offlineNextRound() {
+                for (let i = 0; i < offlinePlayerCount; i++) {
+                    if (offlineScores[i] >= offlineWinScore) {
+                        offlineGameOver = true; offlineWinner = i; showOfflineGameOver(); return;
+                    }
+                }
+                if (offlineGameOver) { showOfflineGameOver(); return; }
+                offlineRoundScored = new Array(offlinePlayerCount).fill(false);
+                offlineCurrentQuestion = QUESTION_BANK[Math.floor(Math.random() * QUESTION_BANK.length)];
+                offlineCurrentLetter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 26)];
+                offlinePhase = 'countdown'; offlineCountdownValue = 3;
+                showOfflineCountdown();
+            }
+
+            function showOfflineCountdown() {
+                render(`<h1>👥 线下模式</h1><div class="question-text">📝 ${offlineCurrentQuestion}</div><div class="countdown" id="countdownDisplay">${offlineCountdownValue}</div><div class="subtitle">准备揭晓字母...</div>`);
+                bindEvents();
+                if (offlineCountdownTimer) clearInterval(offlineCountdownTimer);
+                offlineCountdownTimer = setInterval(() => {
+                    offlineCountdownValue--;
+                    const cdEl = document.getElementById('countdownDisplay');
+                    if (cdEl) cdEl.textContent = offlineCountdownValue;
+                    if (offlineCountdownValue <= 0) {
+                        clearInterval(offlineCountdownTimer); offlineCountdownTimer = null;
+                        offlinePhase = 'letter'; showOfflineLetter();
+                    }
+                }, 1000);
+            }
+
+            function showOfflineLetter() {
+                offlinePhase = 'letter';
+                offlineRerollCooldown = 0;
+                if (offlineRerollTimer) clearInterval(offlineRerollTimer);
+                offlineRerollTimer = null;
+                render(`
+                    <h1>👥 线下模式</h1>
+                    <div class="question-text">📝 ${offlineCurrentQuestion}</div>
+                    <div class="big-letter" id="bigLetterDisplay">${offlineCurrentLetter}</div>
+                    <div id="offRerollCountdown" style="font-size:2.5em; font-weight:900; text-align:center; color:var(--gold); margin-top:8px; display:none;"></div>
+<div class="flex-row" style="gap:16px;margin-top:12px;">
+    <button class="btn btn-accent" style="background: #f5c518; color: #1a1a2e;" id="offRerollBtn">🔀 换字母</button>
+    <button class="btn btn-accent" id="offContinueBtn">✅ 继续</button>
+</div>
+                    <div class="subtitle" style="margin-top:12px;">玩家抢答后，点击"继续"进入计分</div>
+                `);
+                bindEvents();
+                document.getElementById('offRerollBtn').addEventListener('click', () => {
+    if (offlineRerollCooldown > 0 || offlineRerollTimer) return;
+    offlineRerollCooldown = 3;
+    const btn = document.getElementById('offRerollBtn');
+    const countdownEl = document.getElementById('offRerollCountdown');
+    btn.disabled = true;
+    btn.textContent = '⏳ 等待中';  // 按钮文字缩短，避免变形
+    countdownEl.style.display = 'block';
+    countdownEl.textContent = offlineRerollCooldown;
+
+    offlineRerollTimer = setInterval(() => {
+        offlineRerollCooldown--;
+        countdownEl.textContent = offlineRerollCooldown;
+        if (offlineRerollCooldown <= 0) {
+            clearInterval(offlineRerollTimer);
+            offlineRerollTimer = null;
+            countdownEl.style.display = 'none';
+            // 随机换字母
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let newLetter;
+            do { newLetter = letters[Math.floor(Math.random() * 26)]; } while (newLetter === offlineCurrentLetter && letters.length > 1);
+            offlineCurrentLetter = newLetter;
+            const blEl = document.getElementById('bigLetterDisplay');
+            blEl.textContent = offlineCurrentLetter;
+            blEl.style.animation = 'none';
+            void blEl.offsetWidth;
+            blEl.style.animation = 'letterPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            btn.disabled = false;
+            btn.textContent = '🔀 换字母';
+        }
+    }, 1000);
+});
+                document.getElementById('offContinueBtn').onclick = () => { offlinePhase = 'scoring'; showOfflineScoring(); };
+            }
+
+            function showOfflineScoring() {
+                let avatarsHTML = '';
+                for (let i = 0; i < offlinePlayerCount; i++) {
+                    const name = offlineNicknames[i] || '';
+                    const initial = name ? name[0].toUpperCase() : String(i+1);
+                    const scored = offlineRoundScored[i];
+                    const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
+                    avatarsHTML += `
+                        <div class="avatar-wrapper" id="offAvatarWrapper${i}" onclick="window._offlineAddScore(${i})" style="${scored?'opacity:0.5;pointer-events:none;':''}">
+                            <div class="avatar-circle${scored?' glow':''}" style="background:${color};border-color:${scored?'#f5c518':color};">
+                                ${initial}<span class="score-badge">${offlineScores[i]}</span>
+                            </div>
+                            <span class="avatar-name">${name||'玩家'+(i+1)}</span>
+                            ${scored?'<span style="font-size:0.65em;color:#2ecc71;">已加分 ✓</span>':''}
+                        </div>`;
+                }
+                render(`
+                    <h1>👥 线下模式</h1>
+                    <div class="question-text">📝 ${offlineCurrentQuestion} | 字母：<b>${offlineCurrentLetter}</b></div>
+                    <div class="subtitle">点击头像为该玩家加分（每轮每人最多加1分）</div>
+                    <div class="player-list" style="gap:14px;margin:16px 0;">${avatarsHTML}</div>
+                    <div class="flex-row" style="gap:10px;">
+                        <button class="btn btn-accent" id="offNextRoundBtn">➡️ 下一轮</button>
+                    </div>
+                `);
+                bindEvents();
+            }
+
+            window._offlineAddScore = (index) => {
+                if (offlineRoundScored[index] || offlinePhase !== 'scoring') return;
+                const name = offlineNicknames[index] || ('玩家' + (index+1));
+                if (confirm(`确定要给【${name}】加 1 分吗？\n（本轮已加：${offlineRoundScored.filter(x=>x).length} 人）`)) {
+                    offlineRoundScored[index] = true;
+                    offlineScores[index]++;
+                    if (offlineScores[index] >= offlineWinScore) { offlineGameOver = true; offlineWinner = index; showOfflineGameOver(); return; }
+                    showOfflineScoring();
+                }
+            };
+
+            function showOfflineGameOver() {
+                const winnerName = offlineNicknames[offlineWinner] || ('玩家' + (offlineWinner+1));
+                const winnerInitial = winnerName ? winnerName[0].toUpperCase() : String(offlineWinner+1);
+                const winnerColor = AVATAR_COLORS[offlineWinner % AVATAR_COLORS.length];
+                render(`
+                    <h1>🏆 游戏结束！</h1>
+                    <div class="card" style="text-align:center;">
+                        <div class="avatar-circle" style="width:80px;height:80px;font-size:2em;margin:0 auto;border-color:#f5c518;box-shadow:0 0 30px rgba(245,197,24,0.7);background:${winnerColor};">${winnerInitial}</div>
+                        <h2 style="margin-top:10px;color:#f5c518;">🎉 ${winnerName} 获胜！</h2>
+                        <p>最终得分：<b>${offlineScores[offlineWinner]}</b> 分</p><p>获胜分数设置：${offlineWinScore} 分</p>
+                    </div>
+                    <div class="card"><h3>📊 最终排名</h3>
+                        ${offlineScores.map((s,i)=>{
+                            const nm=offlineNicknames[i]||('玩家'+(i+1));
+                            const init=nm?nm[0].toUpperCase():String(i+1);
+                            const color=AVATAR_COLORS[i%AVATAR_COLORS.length];
+                            return `<div class="flex-row" style="justify-content:space-between;padding:6px 0;${i===offlineWinner?'background:rgba(245,197,24,0.15);border-radius:8px;padding:8px;':''}"><span><span class="avatar-circle" style="width:28px;height:28px;font-size:0.65em;display:inline-flex;vertical-align:middle;margin-right:6px;background:${color};border-color:${color};">${init}</span> ${nm}</span><span style="font-weight:700;">${s} 分</span></div>`;
+                        }).join('')}
+                    </div>
+                    <div class="flex-row" style="gap:10px;margin-top:12px;">
+                        <button class="btn btn-outline btn-sm" onclick="showOfflineSetup()">⚙️ 修改参数</button>
+                        <button class="btn btn-accent" onclick="window._offlineStartGame()">🔄 重新开始</button>
+                        <button class="btn btn-outline btn-sm" onclick="showMainMenu()">🏠 主菜单</button>
+                    </div>
+                `);
+                bindEvents();
+            }
+
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.id === 'offNextRoundBtn' && offlinePhase === 'scoring' && !offlineGameOver) {
+                    offlineNextRound();
+                }
+            });
+
+            // ==================== 线上模式 ====================
+            function showOnlineMenu() {
+                if (socket) { socket.disconnect(); socket = null; }
+                roomCode = null; isHost = false; playerId = null; onlinePlayers = []; gameState = {};
+                render(`
+                    <h1>🌐 线上模式</h1>
+                    <h2>加入或创建房间</h2>
+                    <div class="card flex-col" style="gap:14px;">
+                        <button class="btn btn-accent" style="width:100%;" onclick="window._onlineCreateRoom()">🏠 创建房间</button>
+                        <div style="text-align:center;color:var(--sub);">—— 或者 ——</div>
+                        <input type="text" id="joinRoomCode" placeholder="输入房间代码" maxlength="10" style="text-align:center;letter-spacing:3px;">
+                        <button class="btn btn-gold" style="width:100%;" onclick="window._onlineJoinRoom()">🚪 加入房间</button>
+                    </div>
+                    <div class="subtitle" style="margin-top:10px;">需要先启动服务器</div>
+                    <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="showMainMenu()">← 返回主菜单</button>
+                `);
+                bindEvents();
+            }
+
+            function connectSocket() {
+                if (socket && socket.connected) return;
+                const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+                const host = location.host || 'localhost:3000';
+                socket = io(`${protocol}://${host}`, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: 20, reconnectionDelay: 1000 });
+                socket.on('connect', () => { playerId = socket.id; });
+                socket.on('connect_error', (err) => { alert('无法连接到服务器，请确认服务器已启动。\n\n错误：' + err.message); });
+                setupSocketListeners();
+            }
+
+            function setupSocketListeners() {
+    if (!socket) return;
+
+    socket.off('roomCreated').on('roomCreated', (data) => {
+        console.log('收到 roomJoined，gameState:', data.gameState); 
+        roomCode = data.roomCode;
+        isHost = true;
+        onlinePlayers = data.players || [];
+        showOnlineLobby();
+    });
+
+    // 这是唯一有效的 roomJoined 监听
+    socket.off('roomJoined').on('roomJoined', (data) => {
+        roomCode = data.roomCode;
+        isHost = data.isHost || false;
+        onlinePlayers = data.players || [];
+        if (data.gameState && data.gameState.phase !== 'lobby' && data.gameState.phase !== 'gameover') {
+            gameState = data.gameState;
+            showOnlineGame();
+        } else {
+            showOnlineLobby();
+        }
+    });
+
+    socket.off('playerListUpdate').on('playerListUpdate', (data) => {
+    const oldIsHost = isHost;              // 保存转让前的房主状态
+    onlinePlayers = data.players || [];
+    gameState = data.gameState || {};
+
+    // 同步最新 isHost
+    const me = onlinePlayers.find(p => p.id === playerId);
+    if (me) {
+        isHost = me.isHost || false;
+    }
+
+    // 检测是否在游戏中由非房主变为房主
+    if (!oldIsHost && isHost && gameState.phase !== 'lobby' && gameState.phase !== 'gameover') {
+        showHostPromotion = true;          // 显示提示
+        if (hostPromotionTimer) clearTimeout(hostPromotionTimer);
+        hostPromotionTimer = setTimeout(() => {
+            showHostPromotion = false;
+            if (document.getElementById('onlineGameContainer')) updateOnlineGameDisplay(); // 更新界面移除提示
+        }, 3000);
+    }
+
+    if (document.getElementById('onlineLobbyContainer')) updateOnlineLobbyDisplay();
+    if (document.getElementById('onlineGameContainer')) updateOnlineGameDisplay();
+});
+
+    socket.off('gameStartSignal').on('gameStartSignal', (data) => {
+        gameState = data.gameState || {};
+        onlinePlayers = data.players || [];
+        showOnlineGame();
+    });
+
+    socket.off('onlineQuestionLetter').on('onlineQuestionLetter', (data) => {
+        gameState = data.gameState || {};
+        updateOnlineGameDisplay();
+    });
+
+    socket.off('wordUploaded').on('wordUploaded', (data) => {
+        gameState = data.gameState || {};
+        updateOnlineGameDisplay();
+    });
+
+    socket.off('votingStart').on('votingStart', (data) => {
+        gameState = data.gameState || {};
+        updateOnlineGameDisplay();
+    });
+
+    socket.off('voteResult').on('voteResult', (data) => {
+        gameState = data.gameState || {};
+        onlinePlayers = data.players || [];
+        updateOnlineGameDisplay();
+        if (data.gameOver) showOnlineGameOver(data);
+    });
+
+    socket.off('scoreUpdateOnline').on('scoreUpdateOnline', (data) => {
+        gameState = data.gameState || {};
+        onlinePlayers = data.players || [];
+        updateOnlineGameDisplay();
+    });
+
+    socket.off('onlineGameOver').on('onlineGameOver', (data) => {
+        gameState = data.gameState || {};
+        onlinePlayers = data.players || [];
+        showOnlineGameOver(data);
+    });
+
+    socket.off('roomError').on('roomError', (data) => {
+        alert('房间错误：' + data.message);
+    });
+
+    socket.off('settingsUpdated').on('settingsUpdated', (data) => {
+        gameState = data.gameState || {};
+        updateOnlineLobbyDisplay();
+    });
+
+    socket.off('nicknameChanged').on('nicknameChanged', (data) => {
+        onlinePlayers = data.players || [];
+        updateOnlineLobbyDisplay();
+    });
+
+    socket.off('kicked').on('kicked', (data) => {
+        alert(data.message || '你已被移出房间');
+        if (socket) socket.disconnect();
+        roomCode = null; isHost = false; playerId = null; onlinePlayers = []; gameState = {};
+        showMainMenu();
+    });
+}
+            window._onlineCreateRoom = () => {
+                connectSocket();
+                if (!socket || !socket.connected) socket.once('connect', () => socket.emit('createRoom', {}));
+                else socket.emit('createRoom', {});
+            };
+            window._onlineJoinRoom = () => {
+                const code = document.getElementById('joinRoomCode')?.value.trim().toUpperCase();
+                if (!code) return alert('请输入房间代码');
+                connectSocket();
+                if (!socket || !socket.connected) socket.once('connect', () => socket.emit('joinRoom', { roomCode: code }));
+                else socket.emit('joinRoom', { roomCode: code });
+            };
+
+            function getPlayerAvatarColor(player, idx) {
+                const i = idx !== undefined ? idx : onlinePlayers.findIndex(p => p.id === player.id);
+                return AVATAR_COLORS[(i >= 0 ? i : 0) % AVATAR_COLORS.length];
+            }
+
+            function showOnlineLobby() {
+                const myPlayer = onlinePlayers.find(p => p.id === playerId);
+                localNickname = myPlayer ? myPlayer.nickname : '';
+                const readyCount = onlinePlayers.filter(p => p.ready || p.isHost).length;
+                render(`
+                    <div id="onlineLobbyContainer">
+                         <button class="rule-btn" style="top:10px; left:10px; right:auto; z-index:1001; display:${isHost?'block':'none'};" id="hostSettingBtnLobby" title="设置">⚙️</button>
+                        <h1>🌐 房间大厅</h1>
+                        <div class="room-code">🏷️ 房间代码：<b>${roomCode}</b></div>
+                        <div class="subtitle">分享此代码给好友加入房间</div>
+                        <div class="card">
+                            <div class="flex-row" style="justify-content:space-between;">
+                                <span>👥 房间人数：<b id="roomPlayerCount">${onlinePlayers.length}</b></span>
+                                <span>🏆 获胜分数：<b id="lobbyWinScoreDisplay">${gameState.winScore||15}</b></span>
+                            </div>
+                            ${isHost?`
+                            <div class="flex-row" style="margin-top:8px;gap:8px;align-items:center;">
+                                <span>修改获胜分数：</span>
+                                <input type="range" id="hostWinScoreSlider" min="5" max="30" value="${gameState.winScore||15}" step="1" oninput="document.getElementById('hostWinScoreVal').textContent=this.value;">
+                                <span class="slider-value" id="hostWinScoreVal">${gameState.winScore||15}</span>
+                                <button class="btn btn-xs btn-gold" onclick="window._hostChangeWinScore()">保存</button>
+                            </div>
+                            <div class="subtitle" style="color:#fff;margin-top:12px;text-align:center;">💡 修改后请记得点击“保存”按钮</div>`:''}
+                        </div>
+                        <div class="card"><h3>🎮 玩家列表</h3>
+                            <ul class="player-list" id="onlinePlayerList">
+                                ${onlinePlayers.map((p,idx)=>{
+                                    const color = getPlayerAvatarColor(p, idx);
+                                    const init = p.nickname ? p.nickname[0].toUpperCase() : '?';
+                                    const isMe = p.id === playerId;
+                                    return `<li style="${isMe?'border:2px solid #f5c518;':''}${p.ready||p.isHost?'background:#1a3a2a;':''}">
+                                        <span class="avatar-circle" style="width:28px;height:28px;font-size:0.7em;display:inline-flex;background:${color};border-color:${color};">${init}</span>
+                                        ${p.nickname||'未命名'} ${p.isHost?'<span class="tag tag-host">房主</span>':''}
+                                        <span class="ready-dot ${p.ready||p.isHost?'ready':'not-ready'}"></span> ${p.ready||p.isHost?'已准备':'未准备'}
+                                        ${isMe?' <span class="tag">你</span>':''}
+					${isHost && !p.isHost ? `<button class="btn btn-xs btn-danger" style="margin-left:6px;padding:2px 8px;font-size:0.7em;" onclick="window._kickPlayer('${p.id}')">✕</button>` : ''}
+                                    </li>`;
+                                }).join('')}
+                            </ul>
+                        </div>
+                        <div class="card" id="nicknameEditCard">
+    <div id="nicknameEditPlaceholder"></div>
+</div>
+                        <div class="flex-row" style="gap:10px;margin-top:10px;">
+                            <button class="btn btn-outline btn-sm" onclick="window._leaveRoom()">🚪 离开房间</button>
+                                                    ${!isHost?`<button class="btn btn-gold btn-sm" id="readyBtn" onclick="window._toggleReady()">${myPlayer&&myPlayer.ready?'✅ 已准备（取消）':'👍 准备'}</button>`:''}
+                                                ${isHost?`<button class="btn btn-accent" id="hostStartBtn" onclick="window._hostStartGame()" ${readyCount<onlinePlayers.length?'disabled':''}>🎮 开始游戏</button>`:''}
+                    </div>  <!-- 关闭 flex-row -->
+                    ${isHost?`<div class="subtitle" style="margin-top:6px;">${readyCount}/${onlinePlayers.length} 人已准备</div>`:''}
+                </div>  <!-- 关闭 onlineLobbyContainer -->
+                                <div id="hostSettingModalLobby" class="modal-overlay hidden">
+                    <div class="modal">
+                        <button class="close-btn" id="closeHostSettingBtnLobby">✕</button>
+                        <h3>⚙️ 房主设置</h3>
+                        <div style="overflow: visible;">
+                          <div id="hostSettingContentLobby"></div>
+                        </div>
+                        <div class="flex-row" style="margin-top:10px;">
+                            <button class="btn btn-accent btn-sm" id="saveHostSettingBtnLobby">保存</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            ensureFixedNicknameArea();
+            setupHostLobbySettings();
+            bindEvents();
+            }
+
+            function updateOnlineLobbyDisplay() {
+    const container = document.getElementById('onlineLobbyContainer');
+    if (!container) return;
+
+    const myPlayer = onlinePlayers.find(p => p.id === playerId);
+    const readyCount = onlinePlayers.filter(p => p.ready || p.isHost).length;
+
+    // ★★★ 1. 更新房间人数（只改文字，不改 DOM）★★★
+    const countSpan = document.getElementById('roomPlayerCount');
+    if (countSpan) countSpan.textContent = onlinePlayers.length;
+
+    // ★★★ 2. 更新获胜分数 ★★★
+    const winScoreDisplay = document.getElementById('lobbyWinScoreDisplay');
+    if (winScoreDisplay) winScoreDisplay.textContent = gameState.winScore || 15;
+
+    // ★★★ 3. 更新玩家列表（只重绘列表 dom）★★★
+    const playerList = document.getElementById('onlinePlayerList');
+    if (playerList) {
+        playerList.innerHTML = onlinePlayers.map((p, idx) => {
+            const color = getPlayerAvatarColor(p, idx);
+            const init = p.nickname ? p.nickname[0].toUpperCase() : '?';
+            const isMe = p.id === playerId;
+            return `<li style="${isMe ? 'border:2px solid #f5c518;' : ''}${p.ready || p.isHost ? 'background:#1a3a2a;' : ''}">
+                <span class="avatar-circle" style="width:28px;height:28px;font-size:0.7em;display:inline-flex;background:${color};border-color:${color};">${init}</span>
+                ${p.nickname || '未命名'} ${p.isHost ? '<span class="tag tag-host">房主</span>' : ''}
+                <span class="ready-dot ${p.ready || p.isHost ? 'ready' : 'not-ready'}"></span> ${p.ready || p.isHost ? '已准备' : '未准备'}
+                ${isMe ? ' <span class="tag">你</span>' : ''}
+                ${isHost && !p.isHost ? `<button class="btn btn-xs btn-danger" style="margin-left:6px;padding:2px 8px;font-size:0.7em;" onclick="window._kickPlayer('${p.id}')">✕</button>` : ''}
+            </li>`;
+        }).join('');
+    }
+
+    // ★★★ 4. 房主专属更新：准备人数和开始按钮 ★★★
+    if (isHost) {
+        const readySubtitle = document.querySelector('#onlineLobbyContainer > .subtitle');
+        if (readySubtitle) readySubtitle.textContent = `${readyCount}/${onlinePlayers.length} 人已准备`;
+        const startBtn = document.getElementById('hostStartBtn');
+        if (startBtn) startBtn.disabled = readyCount < onlinePlayers.length;
+    } else {
+        // ★★★ 5. 普通玩家更新：准备按钮文字 ★★★
+        const readyBtn = document.getElementById('readyBtn');
+        if (readyBtn) {
+            readyBtn.textContent = myPlayer && myPlayer.ready ? '✅ 已准备（取消）' : '👍 准备';
+        }
+    }
+}
+
+     function ensureFixedNicknameArea() {
+    const placeholder = document.getElementById('nicknameEditPlaceholder');
+    if (!placeholder) return;
+
+    let fixedArea = document.getElementById('fixedNicknameArea');
+
+    if (!fixedArea) {
+        // 首次创建
+        fixedArea = document.createElement('div');
+        fixedArea.id = 'fixedNicknameArea';
+        fixedArea.innerHTML = `
+            <div class="nickname-edit-row">
+                <span>✏️ 你的昵称：</span>
+                <input type="text" id="onlineNickInput" maxlength="20" placeholder="输入昵称">
+                <button class="btn btn-sm btn-outline" id="updateNickBtn">更新</button>
+            </div>
+        `;
+        // 绑定事件（只一次）
+        const updateBtn = fixedArea.querySelector('#updateNickBtn');
+        const nickInput = fixedArea.querySelector('#onlineNickInput');
+        if (updateBtn) updateBtn.addEventListener('click', () => window._changeOnlineNick());
+        if (nickInput) {
+            nickInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    window._changeOnlineNick();
+                }
+            });
+            // 仅首次创建时设置初始值
+            nickInput.value = localNickname || '';
+        }
+    }
+
+    // 每次调用都重新挂载到占位符中（但保留 input 元素和它的值）
+    if (fixedArea.parentNode !== placeholder) {
+        placeholder.innerHTML = '';
+        placeholder.appendChild(fixedArea);
+    }
+}
+
+// 绑定大厅设置相关事件
+function setupHostLobbySettings() {
+    const modal = document.getElementById('hostSettingModalLobby');
+    const btn = document.getElementById('hostSettingBtnLobby');
+    const close = document.getElementById('closeHostSettingBtnLobby');
+    const save = document.getElementById('saveHostSettingBtnLobby');
+    if (btn) btn.onclick = () => { renderHostSettingsLobby(); modal.classList.remove('hidden'); };
+    if (close) close.onclick = () => modal.classList.add('hidden');
+    if (save) {
+    save.onclick = () => {
+        // 1. 读取当前下拉框的选择值
+        const selectedMulti = Array.from(document.querySelectorAll('#multiDropdown .setting-option.selected'))
+            .map(el => el.dataset.value);
+        const selectedRatio = document.querySelector('#singleDropdown .setting-option.selected')?.dataset.value;
+
+        // ★★★ 2. 核心修复：立刻、强制更新本地 gameState ★★★
+        // 防止 selectedMulti 为空（所有选项都没勾选）的情况，给一个默认值
+        if (selectedMulti.length === 0) {
+            gameState.voteModeTargets = ['reroll', 'skip', 'vote'];
+        } else {
+            gameState.voteModeTargets = selectedMulti;
+        }
+        // 防止 selectedRatio 为空的情况
+        if (!selectedRatio) {
+            gameState.voteModeRatio = 'all';
+        } else {
+            gameState.voteModeRatio = selectedRatio;
+        }
+
+        // 3. 发送给服务器
+        if (!socket) return;
+        socket.emit('changeVoteMode', { 
+            targets: selectedMulti, 
+            ratio: selectedRatio 
+        });
+
+        // 4. 关闭弹窗
+        modal.classList.add('hidden');
+    };
+}
+}
+            function renderHostSettingsLobby() {
+    const content = document.getElementById('hostSettingContentLobby');
+    if (!content) return;
+
+    // ★★★ 核心修复：直接从 gameState 读取最新数据，并使用默认值兜底 ★★★
+    // 使用对象结构并给默认值，防止 gameState 是 null 或空对象
+    const gs = gameState || {};
+    
+    // 1. 处理投票模式 (单选项)
+    let ratio = gs.voteModeRatio;
+    if (ratio !== 'all' && ratio !== 'threeFourths' && ratio !== 'half') {
+        ratio = 'all'; // 默认设为全票
+    }
+    
+    // 2. 处理目标选项 (多选项) —— ★★★ 这是导致你空白的核心原因 ★★★
+    let targets = gs.voteModeTargets;
+    // 如果不是数组或者长度为0，强制重置为默认值
+    if (!Array.isArray(targets) || targets.length === 0) {
+        targets = ['reroll', 'skip', 'vote'];
+    }
+    // 过滤掉任何无效的脏数据（如保存时可能产生的错误数据）
+    const validTargets = targets.filter(t => t === 'reroll' || t === 'skip' || t === 'vote');
+    if (validTargets.length === 0) {
+        targets = ['reroll', 'skip', 'vote'];
+    } else {
+        targets = validTargets;
+    }
+
+    // ★★★ 3. 强制刷新界面 UI 文本 ★★★
+    // 安全获取 TARGET_LABELS，防止其丢失
+    const labelMap = window.TARGET_LABELS || { reroll: '换字母', skip: '跳过', vote: '投票' };
+    
+    const displayText = targets.map(t => labelMap[t] || t).join(', ');
+    const ratioText = ratio === 'all' ? '全票' : ratio === 'threeFourths' ? '3/4票' : '1/2票';
+
+    // ★★★ 4. 重新渲染 HTML ★★★
+    content.innerHTML = `
+        <div style="line-height:2.2; font-size:0.95em;">
+            <span>在</span>
+            <div class="setting-tag" id="multiTag">
+                <span id="multiText">${displayText}</span>
+                <span class="arrow">▼</span>
+                <ul class="setting-dropdown" id="multiDropdown">
+                    <li class="setting-option ${targets.includes('reroll')?'selected':''}" data-value="reroll">
+                        <span class="setting-checkbox"></span> 换字母
+                    </li>
+                    <li class="setting-option ${targets.includes('skip')?'selected':''}" data-value="skip">
+                        <span class="setting-checkbox"></span> 跳过
+                    </li>
+                    <li class="setting-option ${targets.includes('vote')?'selected':''}" data-value="vote">
+                        <span class="setting-checkbox"></span> 投票
+                    </li>
+                </ul>
+            </div>
+            <span>环节中，采用</span>
+            <div class="setting-tag" id="singleTag">
+                <span id="singleText">${ratioText}</span>
+                <span class="arrow">▼</span>
+                <ul class="setting-dropdown" id="singleDropdown">
+                    <li class="setting-option ${ratio==='all'?'selected':''}" data-value="all">
+                        <span class="setting-radio"></span> 全票
+                    </li>
+                    <li class="setting-option ${ratio==='threeFourths'?'selected':''}" data-value="threeFourths">
+                        <span class="setting-radio"></span> 3/4票
+                    </li>
+                    <li class="setting-option ${ratio==='half'?'selected':''}" data-value="half">
+                        <span class="setting-radio"></span> 1/2票
+                    </li>
+                </ul>
+            </div>
+            <span>模式。</span>
+            <span class="rule-btn" style="position:relative; top:auto; left:auto; right:auto; display:inline-flex; margin-left:6px; width:20px; height:20px; font-size:0.7em;" id="voteModeHelpBtnLobby" title="说明">?</span>
+            <div id="voteModeHelpTextLobby" style="display:none; color:var(--sub); font-size:0.75em; margin-top:6px; padding:8px; background:#1a1a35; border-radius:8px; border:1px solid var(--border);">
+                选择在哪些环节中采用投票通过模式，以及所需的同意比例（向上取整）。<br>例如：选择“换字母、跳过”并设为“1/2票”，则这两个环节仅需超过一半的玩家同意即可生效。
+      </div>
+    `;
+
+    // ★★★ 5. 重新绑定下拉菜单交互 ★★★
+    attachTagEvents();
+
+    // 打印调试信息，如果控制台看到这个日志但内容还空白，说明问题在 attachTagEvents 里
+    console.log("✅ 房主设置已重新渲染，当前模式：", ratio, targets);
+}
+
+            function attachTagEvents() {
+    const multiTag = document.getElementById('multiTag');
+    const multiText = document.getElementById('multiText');
+    const singleTag = document.getElementById('singleTag');
+    const singleText = document.getElementById('singleText');
+
+    // 多选标签
+    if (multiTag) {
+        const multiOptions = multiTag.querySelectorAll('.setting-option');
+        multiTag.addEventListener('click', (e) => {
+            e.stopPropagation();
+            multiTag.classList.toggle('open');
+        });
+        multiOptions.forEach(opt => {
+            opt.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const allSelected = multiTag.querySelectorAll('.setting-option.selected');
+    // 如果当前已选中且是最后一个，不允许取消
+    if (opt.classList.contains('selected') && allSelected.length === 1) return;
+    opt.classList.toggle('selected');
+    updateMultiText();
+});
+        });
+    }
+
+    function updateMultiText() {
+        const selected = document.querySelectorAll('#multiDropdown .setting-option.selected');
+        const values = Array.from(selected).map(el => el.dataset.value);
+        const labels = values.map(v => TARGET_LABELS[v] || v);
+        multiText.textContent = labels.length ? labels.join(', ') : '未选择';
+    }
+
+    // 单选标签
+    if (singleTag) {
+        const singleOptions = singleTag.querySelectorAll('.setting-option');
+        singleTag.addEventListener('click', (e) => {
+            e.stopPropagation();
+            singleTag.classList.toggle('open');
+        });
+        singleOptions.forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                e.stopPropagation();
+                singleOptions.forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                singleText.textContent = opt.textContent.trim();
+                singleTag.classList.remove('open');
+            });
+        });
+    }
+
+    // 点击空白处关闭下拉
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.setting-tag.open').forEach(t => t.classList.remove('open'));
+    });
+         // 绑定大厅设置问号按钮
+    const helpBtnLobby = document.getElementById('voteModeHelpBtnLobby');
+    if (helpBtnLobby) {
+        helpBtnLobby.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const helpText = document.getElementById('voteModeHelpTextLobby');
+            if (helpText) {
+                helpText.style.display = helpText.style.display === 'none' ? 'block' : 'none';
+            }
+        });
+    }
+}   // <-- attachTagEvents 函数结束
+
+function attachTagEventsForGame() {
+    const multiTag = document.getElementById('multiTagGame');
+    const multiText = document.getElementById('multiTextGame');
+    const singleTag = document.getElementById('singleTagGame');
+    const singleText = document.getElementById('singleTextGame');
+
+    function updateMultiText() {
+        const selected = document.querySelectorAll('#multiDropdownGame .setting-option.selected');
+        const values = Array.from(selected).map(el => el.dataset.value);
+        const labels = values.map(v => TARGET_LABELS[v] || v);
+        multiText.textContent = labels.length ? labels.join(', ') : '未选择';
+    }
+
+    if (multiTag) {
+        const multiOptions = multiTag.querySelectorAll('.setting-option');
+        multiTag.addEventListener('click', (e) => {
+            e.stopPropagation();
+            multiTag.classList.toggle('open');
+        });
+        multiOptions.forEach(opt => {
+            opt.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const allSelected = multiTag.querySelectorAll('.setting-option.selected');
+    // 如果当前已选中且是最后一个，不允许取消
+    if (opt.classList.contains('selected') && allSelected.length === 1) return;
+    opt.classList.toggle('selected');
+    updateMultiText();
+});
+        });
+    }
+
+    if (singleTag) {
+        const singleOptions = singleTag.querySelectorAll('.setting-option');
+        singleTag.addEventListener('click', (e) => {
+            e.stopPropagation();
+            singleTag.classList.toggle('open');
+        });
+        singleOptions.forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                e.stopPropagation();
+                singleOptions.forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                singleText.textContent = opt.textContent.trim();
+                singleTag.classList.remove('open');
+            });
+        });
+    }
+      // 绑定游戏内设置问号按钮
+    const helpBtnGame = document.getElementById('voteModeHelpBtnGame');
+    if (helpBtnGame) {
+        helpBtnGame.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const helpText = document.getElementById('voteModeHelpTextGame');
+            if (helpText) {
+                helpText.style.display = helpText.style.display === 'none' ? 'block' : 'none';
+            }
+        });
+    }
+}   // <-- attachTagEventsForGame 函数结束
+
+            window._changeOnlineNick = () => {
+    const input = document.getElementById('onlineNickInput');
+    if (!input || !socket) return;
+    const newNick = input.value.trim();
+    socket.emit('changeNickname', { nickname: newNick });
+    // 立即更新本地变量，确保界面刷新时不丢失最新昵称
+    localNickname = newNick;
+    // 同时将输入框的值设置为最新昵称（如果发送后不清空可保留）
+    input.value = newNick;
+};
+            window._toggleReady = () => { if (socket && !isHost) socket.emit('toggleReady'); };
+            window._hostChangeWinScore = () => {
+                const slider = document.getElementById('hostWinScoreSlider');
+                if (!slider || !socket || !isHost) return;
+                socket.emit('changeWinScore', { winScore: parseInt(slider.value) });
+            };
+            window._hostStartGame = () => { if (socket && isHost) socket.emit('hostStartGame'); };
+            window._leaveRoom = () => {
+                if (socket) { socket.emit('leaveRoom'); socket.disconnect(); socket = null; }
+                roomCode = null; isHost = false; playerId = null; onlinePlayers = []; gameState = {};
+                showOnlineMenu();
+            };
+
+            function showOnlineGame() {
+   render(`
+    <div id="onlineGameContainer">
+        <button id="onlineSettingBtn" style="position:fixed; top:10px; left:10px; width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.3); color:#fff; cursor:pointer; font-size:1em; display:flex; align-items:center; justify-content:center; z-index:1001;" title="设置">⚙️</button>
+        <h1>🌐 在线对战</h1>
+        
+        <!-- ★★★ 游戏核心区域（只放题目、字母、按钮）★★★ -->
+        <div id="onlineGameInner"></div>
+
+        <!-- ★★★ 独立输入框区域（永不重绘）★★★ -->
+        <div id="fixedInputArea" style="display:none; margin-top:10px;">
+            <div class="subtitle" id="inputHintText">输入符合【?】开头的【?】词语</div>
+            <div class="flex-row" style="gap:8px; margin:8px 0;">
+                <input type="text" id="onlineWordInput" placeholder="输入你的词语..." maxlength="30" style="flex:1; max-width:250px;">
+                <button class="btn btn-accent btn-sm" id="uploadWordBtn">📤 上传</button>
+            </div>
+            <div class="subtitle" id="myUploadedInfo" style="display: none;"></div>
+            <div class="uploaded-words" id="uploadedWordsList"></div>
+        </div>
+
+        <!-- ★★★ 独立投票区（放在输入框下面）★★★ -->
+        <div id="voteArea" style="display:none; margin-top:12px;"></div>
+
+        <!-- ★★★ 独立得分面板（放在最下面）★★★ -->
+        <div id="scoreArea"></div>
+
+                <div id="scoreSettingModal" class="modal-overlay hidden">
+            <div class="modal">
+                <button class="close-btn" id="closeScoreModalBtn">✕</button>
+                <h3>📊 房主设置</h3>
+                <div style="overflow: visible;">
+                    <div id="scoreSettingsContent"></div>
+                </div>
+                <div class="flex-row" style="margin-top:10px;">
+                    <button class="btn btn-accent btn-sm" id="applyScoreBtn">应用修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    `);
+
+const scoreModal = document.getElementById('scoreSettingModal');
+const closeScoreBtn = document.getElementById('closeScoreModalBtn');
+const applyBtn = document.getElementById('applyScoreBtn');
+
+       if (closeScoreBtn) closeScoreBtn.onclick = () => scoreModal.classList.add('hidden');
+    if (applyBtn) {
+        applyBtn.onclick = () => {
+            applyScoreChanges();
+            scoreModal.classList.add('hidden');
+        };
+    }
+
+    updateOnlineGameDisplay();
+}
+
+            // 渲染分数设置弹窗内容
+function renderScoreSettings() {
+    const content = document.getElementById('scoreSettingsContent');
+    if (!content) return;
+    const winScore = gameState.winScore || 15;
+    const ratio = gameState.voteModeRatio || 'all';
+    const targets = gameState.voteModeTargets || ['reroll', 'skip', 'vote'];
+    const targetLabels = { reroll: '换字母', skip: '跳过', vote: '投票' };
+    const targetsCN = targets.map(t => targetLabels[t] || t);
+
+    let html = `<div style="text-align:center; margin-bottom:12px; color:var(--sub); font-size:0.8em;">
+    🏷️ 房间号：<b style="color:var(--gold); letter-spacing:2px;">${roomCode}</b>
+</div>`;
+html += '<div style="margin-bottom:16px;"><b>调整分数</b></div>';
+    onlinePlayers.forEach(p => {
+    const score = gameState.scores ? (gameState.scores[p.id] || 0) : 0;
+    html += `<div class="flex-row" style="justify-content:space-between; align-items:center; margin:8px 0;">
+        <div style="display:flex; align-items:center; gap:8px; width:80px;">
+            ${isHost && p.id !== playerId ? `<button class="btn btn-xs btn-outline" style="padding:2px 6px; font-size:0.65em;" onclick="window._transferHost('${p.id}')">➤</button>` : ''}
+            <span>${p.isHost ? '🏠 ' : ''}${p.nickname || '未知'}</span>
+        </div>
+        <input type="range" id="scoreRange_${p.id}" min="0" max="${winScore - 1}" value="${score}" step="1" oninput="document.getElementById('scoreVal_${p.id}').textContent=this.value" style="flex:1; margin:0 10px;">
+        <span id="scoreVal_${p.id}" class="slider-value" style="min-width:30px;">${score}</span>
+    </div>`;
+});
+
+    // 深色标签投票模式
+    html += `<hr><div style="line-height:2.2; font-size:0.95em;">
+        <span>在</span>
+        <div class="setting-tag" id="multiTagGame">
+            <span id="multiTextGame">${targetsCN.join(', ')}</span>
+            <span class="arrow">▼</span>
+            <ul class="setting-dropdown" id="multiDropdownGame">
+                <li class="setting-option ${targets.includes('reroll')?'selected':''}" data-value="reroll"><span class="setting-checkbox"></span> 换字母</li>
+                <li class="setting-option ${targets.includes('skip')?'selected':''}" data-value="skip"><span class="setting-checkbox"></span> 跳过</li>
+                <li class="setting-option ${targets.includes('vote')?'selected':''}" data-value="vote"><span class="setting-checkbox"></span> 投票</li>
+            </ul>
+        </div>
+        <span>环节中，采用</span>
+        <div class="setting-tag" id="singleTagGame">
+            <span id="singleTextGame">${ratio === 'all' ? '全票' : ratio === 'threeFourths' ? '3/4票' : '1/2票'}</span>
+            <span class="arrow">▼</span>
+            <ul class="setting-dropdown" id="singleDropdownGame">
+                <li class="setting-option ${ratio==='all'?'selected':''}" data-value="all"><span class="setting-radio"></span> 全票</li>
+                <li class="setting-option ${ratio==='threeFourths'?'selected':''}" data-value="threeFourths"><span class="setting-radio"></span> 3/4票</li>
+                <li class="setting-option ${ratio==='half'?'selected':''}" data-value="half"><span class="setting-radio"></span> 1/2票</li>
+            </ul>
+        </div>
+        <span>模式。</span>
+        <span class="rule-btn" style="position:relative; top:auto; left:auto; right:auto; display:inline-flex; margin-left:6px; width:20px; height:20px; font-size:0.7em;" id="voteModeHelpBtnGame" title="说明">?</span>
+        <div id="voteModeHelpTextGame" style="display:none; color:var(--sub); font-size:0.75em; margin-top:6px; padding:8px; background:#1a1a35; border-radius:8px; border:1px solid var(--border);">
+            选择在哪些环节中采用投票通过模式，以及所需的同意比例（向上取整）。<br>例如：选择“换字母、跳过”并设为“1/2票”，则这两个环节仅需超过一半的玩家同意即可生效。
+    </div>`;
+    content.innerHTML = html;
+    attachTagEventsForGame();
+}
+
+function applyScoreChanges() {
+    const me = onlinePlayers.find(p => p.id === playerId);
+    if (!socket || !me || !me.isHost) return;          // 动态获取房主身份
+
+    // 记录所有需修改的分数，并立即更新本地 gameState
+    const modified = [];
+    onlinePlayers.forEach(p => {
+        const range = document.getElementById('scoreRange_' + p.id);
+        if (range) {
+            const newScore = parseInt(range.value);
+            const oldScore = gameState.scores ? (gameState.scores[p.id] || 0) : 0;
+            if (newScore !== oldScore) {
+                // ★ 立即更新本地分数，防止滑杆弹回旧值
+                if (!gameState.scores) gameState.scores = {};
+                gameState.scores[p.id] = newScore;
+                modified.push({ playerId: p.id, score: newScore });
+            }
+        }
+    });
+
+    // 逐条发送给服务器
+    modified.forEach(item => {
+        socket.emit('updateScore', item);
+    });
+
+    // 投票模式保存（如果已存在，请保留）
+    const selectedMulti = Array.from(document.querySelectorAll('#multiDropdownGame .setting-option.selected'))
+        .map(el => el.dataset.value);
+    const selectedRatio = document.querySelector('#singleDropdownGame .setting-option.selected')?.dataset.value;
+    if (selectedMulti.length > 0 && selectedRatio) {
+        socket.emit('changeVoteMode', { targets: selectedMulti, ratio: selectedRatio });
+    }
+}
+
+            function updateOnlineGameDisplay() {
+    const inner = document.getElementById('onlineGameInner');
+    const voteArea = document.getElementById('voteArea');   // ★★★ 新增 ★★★
+    const scoreArea = document.getElementById('scoreArea');
+    const savedWord = document.getElementById('onlineWordInput')?.value || '';
+    if (!inner || !voteArea || !scoreArea) return;
+
+    const gs = gameState;
+    const phase = gs.phase || 'showing';
+    const question = gs.currentQuestion || '等待中...';
+    const letter = gs.currentLetter || '?';
+    const uploadedWords = gs.uploadedWords || [];
+    const votingTarget = gs.votingTarget || null;
+    const countdown = gs.countdown || 0;
+    
+    // ------------------- 游戏核心区域 -------------------
+    let html = '';
+    if (phase !== 'lobby' && phase !== 'gameover') {
+        html += `<div class="question-text">📝 ${question}</div><div class="big-letter">${letter}</div>`;
+    }
+
+    // 换字母/跳过按钮（保留）
+    if (phase === 'playing' || phase === 'voting') {
+        html += `
+        <div class="flex-row" style="gap:10px;margin:10px 0;">
+            <button class="btn btn-gold btn-sm" onclick="window.toggleReroll()">🔄 换字母</button>
+            <button class="btn btn-gold btn-sm" onclick="window.toggleSkip()">⏭️ 跳过</button>
+        </div>`;
+    }
+
+    // 倒计时（保留在核心区）
+    if (phase === 'rerollCountdown') {
+        html += `<div class="action-countdown">🔄 换字母倒计时：${countdown}</div>`;
+    } else if (phase === 'skipCountdown') {
+        html += `<div class="action-countdown">⏭️ 跳过倒计时：${countdown}</div>`;
+    }
+
+    // ★★★ 投票区不再拼接到 html，单独处理 ★★★
+         // ★★★ roundEnd 阶段：全票通过信息（恢复）★★★
+    if (phase === 'roundEnd') {
+        const lastApproved = gs.lastApproved;
+        if (lastApproved) {
+            const approver = onlinePlayers.find(p => p.id === lastApproved.playerId);
+            const approverIdx = onlinePlayers.findIndex(p => p.id === lastApproved.playerId);
+            const approverColor = getPlayerAvatarColor(approver, approverIdx);
+            html += `<div class="vote-area" style="border-color:var(--green); margin:12px 0;">
+                <h3 style="color:var(--green); margin-bottom:8px;">✅ 全票通过！</h3>
+                <div class="word-display" style="font-size:1.3em; margin-bottom:8px;">"${lastApproved.word}"</div>
+                <p>
+                    <span class="avatar-circle" style="width:28px;height:28px;font-size:0.7em;display:inline-flex;vertical-align:middle;background:${approverColor};border-color:${approverColor};margin-right:6px;">${approver?.nickname ? approver.nickname[0].toUpperCase() : '?'}</span>
+                    <b>${approver?.nickname || '未知玩家'}</b> +1 分
+                </p>
+                <div style="font-size:3em; font-weight:900; text-align:center; color:var(--accent);">${countdown}</div>
+                <div class="subtitle" style="margin-top:4px;">秒后进入下一轮</div>
+            </div>`;
+        } else {
+            html += `<div class="subtitle">本轮结束，准备下一轮...</div>`;
+        }
+    }
+
+        // 新房主提示（保留）
+    if (showHostPromotion) {
+        html += `<div id="hostPromotionToast" style="
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(20, 20, 40, 0.9); border: 2px solid var(--gold);
+            border-radius: 30px; padding: 8px 24px; z-index: 3000;
+            font-weight: 700; color: var(--gold); font-size: 1em;
+            box-shadow: 0 0 20px rgba(245,197,24,0.3);
+            pointer-events: none;
+            animation: hostToastFade 3s ease-out forwards;
+        ">
+            🏠 你已成为新房主
+        </div>`;
+    }
+
+    inner.innerHTML = html;
+
+    // ------------------- 独立投票区 -------------------
+    let voteHtml = '';
+    if (phase === 'voting' && votingTarget) {
+        const targetUploader = onlinePlayers.find(p=>p.id===votingTarget.playerId);
+        const targetIdx = onlinePlayers.findIndex(p=>p.id===votingTarget.playerId);
+        const targetColor = getPlayerAvatarColor(targetUploader,targetIdx);
+        voteHtml += `<div class="vote-area"><h3>🗳️ 正在投票：</h3>
+        <div class="word-display">"${votingTarget.word}"</div><p>上传者：<span class="avatar-circle" style="width:28px;height:28px;font-size:0.7em;display:inline-flex;vertical-align:middle;background:${targetColor};border-color:${targetColor};">${targetUploader&&targetUploader.nickname?targetUploader.nickname[0].toUpperCase():'?'}</span> <b>${targetUploader?targetUploader.nickname||'未知玩家':'未知玩家'}</b>（第${votingTarget.rank}个上传）</p>`;
+        if (votingTarget.playerId === playerId) {
+            voteHtml += `<p style="color:#f5c518;">⏳ 等待其他玩家投票...</p>`;
+        } else {
+            voteHtml += `<p>这个词符合要求吗？</p><div class="flex-row" style="gap:16px;margin-top:10px;"><button class="btn btn-green btn-sm" onclick="window._castVote('approve')" style="font-size:1.2em;padding:12px 28px;">✅ 认可</button><button class="btn btn-danger btn-sm" onclick="window._castVote('reject')" style="font-size:1.2em;padding:12px 28px;">❌ 不认可</button></div>`;
+        }
+        if (votingTarget.votes) {
+            voteHtml += `<div style="margin-top:8px;font-size:0.85em;color:var(--sub);">已投票：${Object.entries(votingTarget.votes).map(([pid,v])=>(onlinePlayers.find(x=>x.id===pid)?.nickname||'?')+':'+(v==='approve'?'✅':'❌')).join(' ')}</div>`;
+        }
+        voteHtml += `</div>`;
+    }
+    voteArea.innerHTML = voteHtml;
+    voteArea.style.display = (phase === 'voting' && votingTarget) ? 'block' : 'none';
+
+    // ------------------- 独立得分面板 -------------------
+    let scoreHtml = `<div class="card"><h3>📊 得分情况</h3><div class="player-list" style="gap:14px;">`;
+    onlinePlayers.forEach((p,idx)=>{
+        const color = getPlayerAvatarColor(p, idx);
+        const init = p.nickname ? p.nickname[0].toUpperCase() : '?';
+        const score = gs.scores ? gs.scores[p.id] || 0 : 0;
+        const rerollActive = gs.rerollVotes && gs.rerollVotes[p.id];
+        const skipActive = gs.skipVotes && gs.skipVotes[p.id];
+        scoreHtml += `<div class="player-card">
+            <div class="avatar-circle" style="width:40px;height:40px;font-size:0.9em;background:${color};border-color:${color};">${init}</div>
+            <span style="font-size:0.75em;">${p.nickname||'?'}</span>
+            <div style="font-weight:700;color:#f5c518;">${score}分</div>
+            <div style="display:flex;gap:6px;margin-top:2px;">
+                <span class="intent-btn ${rerollActive?'active':''}">a</span>
+                <span class="intent-btn ${skipActive?'active':''}">&gt;</span>
+            </div>
+            ${isHost && !p.isHost ? `<button class="btn btn-xs btn-danger" style="margin-top:4px;padding:2px 8px;font-size:0.65em;" onclick="window._kickPlayer('${p.id}')">踢出</button>` : ''}
+        </div>`;
+    });
+    scoreHtml += `</div></div>`;
+    scoreArea.innerHTML = scoreHtml;
+    scoreArea.style.display = (phase === 'lobby' || phase === 'gameover') ? 'none' : 'block';
+
+    // ------------------- 独立输入框区域控制 -------------------
+    const fixedArea = document.getElementById('fixedInputArea');
+    const inputHint = document.getElementById('inputHintText');
+    const myUploadedInfo = document.getElementById('myUploadedInfo');
+    const uploadedWordsList = document.getElementById('uploadedWordsList');
+    const inputEl = document.getElementById('onlineWordInput');
+
+    const isInputPhase = (phase === 'playing' || phase === 'voting' || phase === 'rerollCountdown' || phase === 'skipCountdown');
+
+    if (fixedArea) {
+        fixedArea.style.display = isInputPhase ? 'block' : 'none';
+    }
+
+    if (isInputPhase) {
+        if (inputHint) inputHint.textContent = `输入符合【${letter}】开头的【${question}】词语`;
+
+        if (inputEl && savedWord) {
+            inputEl.value = savedWord;
+        }
+
+        const myUploaded = uploadedWords.filter(w => w.playerId === playerId);
+        if (myUploadedInfo) {
+            if (myUploaded.length) {
+                myUploadedInfo.style.display = 'block';
+                myUploadedInfo.textContent = `你已上传：${myUploaded.map(w => w.word).join('、')}（第${myUploaded.map(w => w.rank).join('、第')}个）`;
+            } else {
+                myUploadedInfo.style.display = 'none';
+            }
+        }
+
+        if (uploadedWordsList) {
+            uploadedWordsList.innerHTML = uploadedWords.map(w => {
+                const u = onlinePlayers.find(p => p.id === w.playerId);
+                const idx = onlinePlayers.findIndex(p => p.id === w.playerId);
+                const color = getPlayerAvatarColor(u, idx);
+                const totalVoters = onlinePlayers.length - 1;
+                const voteCount = Object.keys(w.votes || {}).length;
+                const isRejected = w.rejected || (voteCount >= totalVoters && Object.values(w.votes).some(v => v !== 'approve'));
+                return `<span class="uploaded-word-tag">
+                    <span class="rank">${w.rank}</span>
+                    <span class="avatar-circle" style="width:20px;height:20px;font-size:0.6em;display:inline-flex;background:${color};border-color:${color};">${u&&u.nickname?u.nickname[0].toUpperCase():'?'}</span>
+                    ${w.word}
+                    ${isRejected ? '<span style="color:#c0392b; margin-left:4px; font-size:0.7em; font-weight:700;">✗</span>' : ''}
+                </span>`;
+            }).join('');
+        }
+    }
+
+    // 房间设置按钮显示逻辑
+const settingBtn = document.getElementById('onlineSettingBtn');
+if (settingBtn) {
+    // 根据房主身份显示/隐藏
+    settingBtn.style.display = isHost ? 'flex' : 'none';
+    // 只有当前没有绑定事件且为房主时，才绑定一次（避免重复）
+    if (isHost && typeof settingBtn.onclick !== 'function') {
+        settingBtn.onclick = () => {
+            renderScoreSettings();
+            document.getElementById('scoreSettingModal').classList.remove('hidden');
+        };
+    } else if (!isHost) {
+        // 非房主时移除点击事件，并隐藏
+        settingBtn.onclick = null;
+        settingBtn.style.display = 'none';
+    }
+}
+
+// 保留原有的 _uploadWord 函数
+window._uploadWord = () => {
+    const input = document.getElementById('onlineWordInput');
+    if (!input || !socket) {
+        console.warn('上传失败：输入框或socket不可用');
+        return;
+    }
+    const word = input.value.trim();
+    if (word) {
+        socket.emit('uploadWord', { word });
+        input.value = '';
+    }
+};
+
+// ★★★ 永远有效的上传按钮绑定（事件委托）★★★
+document.addEventListener('click', function(e) {
+    if (e.target.id === 'uploadWordBtn') {
+        e.preventDefault();
+        window._uploadWord();
+    }
+});
+}
+
+// ★★★ 永远有效的回车键绑定（事件委托）★★★
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.id === 'onlineWordInput') {
+        e.preventDefault();
+        window._uploadWord();
+    }
+});
+
+// 删除 showOnlineGame 里原有的绑定代码，避免冲突
+// (在 showOnlineGame 里删除那几行绑定上传按钮和回车事件的代码)
+            window._castVote = (vote) => { if (socket) socket.emit('castVote', { vote }); };
+
+            function showOnlineGameOver(data) {
+                const winner = data.winner;
+                const winnerPlayer = onlinePlayers.find(p=>p.id===winner);
+                const winnerIdx = onlinePlayers.findIndex(p=>p.id===winner);
+                const winnerColor = getPlayerAvatarColor(winnerPlayer,winnerIdx);
+                render(`
+                    <div id="onlineGameContainer"><h1>🏆 游戏结束！</h1>
+                    <div class="card" style="text-align:center;"><div class="avatar-circle" style="width:80px;height:80px;font-size:2em;margin:0 auto;border-color:#f5c518;box-shadow:0 0 30px rgba(245,197,24,0.7);background:${winnerColor};">${winnerPlayer?.nickname?winnerPlayer.nickname[0].toUpperCase():'?'}</div>
+                    <h2 style="margin-top:10px;color:#f5c518;">🎉 ${winnerPlayer?.nickname||'未知玩家'} 获胜！</h2></div>
+                    <div class="card"><h3>📊 最终排名</h3>${Object.entries(data.scores).sort((a,b)=>b[1]-a[1]).map(([pid,score],i)=>{
+                        const p=onlinePlayers.find(x=>x.id===pid);
+                        const idx=onlinePlayers.findIndex(x=>x.id===pid);
+                        const color=getPlayerAvatarColor(p,idx);
+                        return `<div class="flex-row" style="justify-content:space-between;padding:6px 0;${i===0?'background:rgba(245,197,24,0.15);border-radius:8px;padding:8px;':''}"><span><span class="avatar-circle" style="width:28px;height:28px;font-size:0.65em;display:inline-flex;vertical-align:middle;margin-right:6px;background:${color};border-color:${color};">${p?.nickname?p.nickname[0].toUpperCase():'?'}</span> ${p?.nickname||'?'}</span><span style="font-weight:700;">${score}分</span></div>`;
+                    }).join('')}</div>
+                    <div class="flex-row" style="gap:10px;margin-top:12px;"><button class="btn btn-outline btn-sm" onclick="window._leaveRoom()">🚪 离开房间</button>${isHost?`<button class="btn btn-accent" onclick="window._hostStartGame()">🔄 重新开始</button>`:''}</div></div>
+                `);
+                bindEvents();
+            }
+
+            function escapeHtml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+            window.toggleReroll = () => { if (socket) socket.emit('toggleReroll'); };
+            window.toggleSkip = () => { if (socket) socket.emit('toggleSkip'); };
+
+window._kickPlayer = (targetId) => {
+    if (!socket || !isHost || targetId === playerId) return;
+    if (confirm('确定要踢出该玩家吗？')) {
+        socket.emit('kickPlayer', { playerId: targetId });
+    }
+};
+
+window._transferHost = (targetId) => {
+    if (!socket || !isHost || targetId === playerId) return;
+    if (confirm('确定将房主转让给该玩家吗？')) {
+        socket.emit('transferHost', { playerId: targetId });
+        // 转让后立刻关闭当前设置弹窗（游戏内设置）
+        const scoreModal = document.getElementById('scoreSettingModal');
+        if (scoreModal) scoreModal.classList.add('hidden');
+    }
+};
+
+            function init() {
+                showMainMenu();
+                bindEvents();
+            }
+            window.showMainMenu = showMainMenu;
+            window._offlineAddScore = window._offlineAddScore;
+            window._offlineGoNicknames = window._offlineGoNicknames;
+            window._offlineStartGame = window._offlineStartGame;
+	    window.showOfflineSetup = showOfflineSetup;
+            window._onlineCreateRoom = window._onlineCreateRoom;
+            window._onlineJoinRoom = window._onlineJoinRoom;
+            window._changeOnlineNick = window._changeOnlineNick;
+            window._toggleReady = window._toggleReady;
+            window._hostChangeWinScore = window._hostChangeWinScore;
+            window._hostStartGame = window._hostStartGame;
+            window._leaveRoom = window._leaveRoom;
+            window._uploadWord = window._uploadWord;
+            window.showOnlineGame = showOnlineGame;
+            window._castVote = window._castVote;
+            init();
+        })();
+    </script>
+</body>
+</html>
